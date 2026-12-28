@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Créer ACTI</title>
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--ink:#17211b;--mut:#5b6a60;--line:#d9e0da;--ac:#146c43;--acink:#fff;--warn:#8a4b00;--warnbg:#fff3df;--err:#a3231b}
+@media (prefers-color-scheme:dark){:root{--bg:#101512;--card:#1a211d;--ink:#eaf1ec;--mut:#9db0a4;--line:#2d3831;--ac:#4cc38a;--acink:#08130d;--warn:#ffcf8a;--warnbg:#33260f;--err:#ff9b92}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:30rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+h1{font-size:1.9rem;line-height:1.15;margin:0 0 .3rem}
+.sub{color:var(--mut);margin:0 0 1.2rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem;margin:0 0 .9rem}
+h2{font-size:1.08rem;margin:0 0 .35rem}
+p{margin:0 0 .7rem}
+button,.btn{display:block;width:100%;min-height:50px;padding:.75rem 1rem;border:0;border-radius:11px;background:var(--ac);color:var(--acink);font-family:inherit;font-size:1.05rem;font-weight:600;line-height:1.3;text-align:center;text-decoration:none;cursor:pointer}
+button.alt,.btn.alt{background:transparent;color:var(--ac);border:1.5px solid var(--ac);margin-top:.55rem}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+.addr{font:.86rem/1.45 ui-monospace,monospace;word-break:break-all;background:var(--bg);border-radius:8px;padding:.55rem .65rem;margin:0 0 .7rem}
+.note{background:var(--warnbg);color:var(--warn);border-radius:11px;padding:.75rem .9rem;margin:0 0 .9rem;font-size:.95rem}
+#msg{min-height:1.5rem;margin:.7rem 0 0;font-size:.97rem}
+#msg.err{color:var(--err)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Créer ACTI</h1>
+<p class="sub">1 000 000 ACTI, sur le réseau de test Sepolia</p>
+<div class="note">Réseau de test uniquement : aucune valeur, aucun argent réel. Cette page ne demande jamais ta phrase secrète.</div>
+
+<section id="noWallet" hidden>
+<h2>Ouvre cette page dans MetaMask</h2>
+<p>Installe d’abord l’application MetaMask et crée ton portefeuille, puis touche ce bouton.</p>
+<a class="btn" id="deep" href="#">Ouvrir dans MetaMask</a>
+</section>
+
+<section id="s1" hidden>
+<h2>1. Connecter ton portefeuille</h2>
+<p id="who">MetaMask va te demander l’autorisation, puis passer sur Sepolia.</p>
+<div class="addr" id="addr" hidden></div>
+<button id="connect">Connecter MetaMask</button>
+<button id="copy" class="alt" hidden>Copier mon adresse</button>
+</section>
+
+<section id="s2" hidden>
+<h2>2. Avoir des faux ETH</h2>
+<p>Solde : <strong id="bal">…</strong></p>
+<p id="need">Ils paient les frais du réseau de test. Colle ton adresse sur un des distributeurs, puis actualise.</p>
+<a class="btn alt" href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia" target="_blank" rel="noopener">Distributeur Google</a>
+<a class="btn alt" href="https://sepolia-faucet.pk910.de" target="_blank" rel="noopener">Distributeur pk910</a>
+<button id="refresh" class="alt">Actualiser le solde</button>
+</section>
+
+<section id="s3" hidden>
+<h2>3. Mettre ACTI en ligne</h2>
+<p>MetaMask s’ouvre : vérifie qu’il affiche bien Sepolia, puis confirme.</p>
+<button id="deploy" disabled>Créer ACTI</button>
+</section>
+
+<section id="done" hidden>
+<h2>ACTI est en ligne</h2>
+<p>Adresse du contrat :</p>
+<div class="addr" id="caddr"></div>
+<a class="btn" id="scan" target="_blank" rel="noopener">Voir sa page publique</a>
+<button id="watch" class="alt">Afficher ACTI dans MetaMask</button>
+<button id="copyc" class="alt">Copier l’adresse du contrat</button>
+</section>
+
+<p id="msg" role="status" aria-live="polite"></p>
+</main>
+<script>
+const SEPOLIA='0xaa36a7', BYTECODE='0x608060405234801561000f575f5ffd5b506040805180820182526004808252634143544960e01b602080840182905284518086019095529184529083015290600361004a838261028e565b506004610057828261028e565b5050506100893361006c61008e60201b60201c565b61007790600a610441565b61008490620f4240610456565b610093565b610480565b601290565b6001600160a01b0382166100c15760405163ec442f0560e01b81525f60048201526024015b60405180910390fd5b6100cc5f83836100d0565b5050565b6001600160a01b0383166100fa578060025f8282546100ef919061046d565b9091555061016a9050565b6001600160a01b0383165f908152602081905260409020548181101561014c5760405163391434e360e21b81526001600160a01b038516600482015260248101829052604481018390526064016100b8565b6001600160a01b0384165f9081526020819052604090209082900390555b6001600160a01b038216610186576002805482900390556101a4565b6001600160a01b0382165f9081526020819052604090208054820190555b816001600160a01b0316836001600160a01b03167fddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef836040516101e991815260200190565b60405180910390a3505050565b634e487b7160e01b5f52604160045260245ffd5b600181811c9082168061021e57607f821691505b60208210810361023c57634e487b7160e01b5f52602260045260245ffd5b50919050565b601f82111561028957805f5260205f20601f840160051c810160208510156102675750805b601f840160051c820191505b81811015610286575f8155600101610273565b50505b505050565b81516001600160401b038111156102a7576102a76101f6565b6102bb816102b5845461020a565b84610242565b6020601f8211600181146102ed575f83156102d65750848201515b5f19600385901b1c1916600184901b178455610286565b5f84815260208120601f198516915b8281101561031c57878501518255602094850194600190920191016102fc565b508482101561033957868401515f19600387901b60f8161c191681555b50505050600190811b01905550565b634e487b7160e01b5f52601160045260245ffd5b6001815b60018411156103975780850481111561037b5761037b610348565b600184161561038957908102905b60019390931c928002610360565b935093915050565b5f826103ad5750600161043b565b816103b957505f61043b565b81600181146103cf57600281146103d9576103f5565b600191505061043b565b60ff8411156103ea576103ea610348565b50506001821b61043b565b5060208310610133831016604e8410600b8410161715610418575081810a61043b565b6104245f19848461035c565b805f190482111561043757610437610348565b0290505b92915050565b5f61044f60ff84168361039f565b9392505050565b808202811582820484141761043b5761043b610348565b8082018082111561043b5761043b610348565b6106fa8061048d5f395ff3fe608060405234801561000f575f5ffd5b5060043610610090575f3560e01c8063313ce56711610063578063313ce567146100fa57806370a082311461010957806395d89b4114610131578063a9059cbb14610139578063dd62ed3e1461014c575f5ffd5b806306fdde0314610094578063095ea7b3146100b257806318160ddd146100d557806323b872dd146100e7575b5f5ffd5b61009c610184565b6040516100a99190610554565b60405180910390f35b6100c56100c03660046105ba565b610214565b60405190151581526020016100a9565b6002545b6040519081526020016100a9565b6100c56100f53660046105e2565b61022d565b604051601281526020016100a9565b6100d961011736600461061c565b6001600160a01b03165f9081526020819052604090205490565b61009c610250565b6100c56101473660046105ba565b61025f565b6100d961015a36600461063c565b6001600160a01b039182165f90815260016020908152604080832093909416825291909152205490565b6060600380546101939061066d565b80601f01602080910402602001604051908101604052809291908181526020018280546101bf9061066d565b801561020a5780601f106101e15761010080835404028352916020019161020a565b820191905f5260205f20905b8154815290600101906020018083116101ed57829003601f168201915b5050505050905090565b5f3361022181858561026c565b60019150505b92915050565b5f3361023a85828561027e565b6102458585856102ff565b506001949350505050565b6060600480546101939061066d565b5f336102218185856102ff565b610279838383600161035c565b505050565b6001600160a01b038381165f908152600160209081526040808320938616835292905220545f198110156102f957818110156102eb57604051637dc7a0d960e11b81526001600160a01b038416600482015260248101829052604481018390526064015b60405180910390fd5b6102f984848484035f61035c565b50505050565b6001600160a01b03831661032857604051634b637e8f60e11b81525f60048201526024016102e2565b6001600160a01b0382166103515760405163ec442f0560e01b81525f60048201526024016102e2565b61027983838361042e565b6001600160a01b0384166103855760405163e602df0560e01b81525f60048201526024016102e2565b6001600160a01b0383166103ae57604051634a1406b160e11b81525f60048201526024016102e2565b6001600160a01b038085165f90815260016020908152604080832093871683529290522082905580156102f957826001600160a01b0316846001600160a01b03167f8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b9258460405161042091815260200190565b60405180910390a350505050565b6001600160a01b038316610458578060025f82825461044d91906106a5565b909155506104c89050565b6001600160a01b0383165f90815260208190526040902054818110156104aa5760405163391434e360e21b81526001600160a01b038516600482015260248101829052604481018390526064016102e2565b6001600160a01b0384165f9081526020819052604090209082900390555b6001600160a01b0382166104e457600280548290039055610502565b6001600160a01b0382165f9081526020819052604090208054820190555b816001600160a01b0316836001600160a01b03167fddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef8360405161054791815260200190565b60405180910390a3505050565b602081525f82518060208401525f5b818110156105805760208186018101516040868401015201610563565b505f604082850101526040601f19601f83011684010191505092915050565b80356001600160a01b03811681146105b5575f5ffd5b919050565b5f5f604083850312156105cb575f5ffd5b6105d48361059f565b946020939093013593505050565b5f5f5f606084860312156105f4575f5ffd5b6105fd8461059f565b925061060b6020850161059f565b929592945050506040919091013590565b5f6020828403121561062c575f5ffd5b6106358261059f565b9392505050565b5f5f6040838503121561064d575f5ffd5b6106568361059f565b91506106646020840161059f565b90509250929050565b600181811c9082168061068157607f821691505b60208210810361069f57634e487b7160e01b5f52602260045260245ffd5b50919050565b8082018082111561022757634e487b7160e01b5f52601160045260245ffdfea2646970667358221220081fb31a67731f915b6192f574de8bff0b2a4898d59f882289f7496d3cccb81f64736f6c634300081e0033';
+const $=id=>document.getElementById(id), show=(id,v=true)=>{$(id).hidden=!v};
+let eth=null, me=null, busy=false;
+const save=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const say=(t,err)=>{$('msg').textContent=t;$('msg').className=err?'err':''};
+const rpc=(method,params=[])=>eth.request({method,params});
+function why(e){
+  if(e&&e.code===4001)return 'Tu as annulé dans MetaMask. Rien n’a été envoyé.';
+  if(e&&e.code===-32002)return 'Une demande attend déjà dans MetaMask : ouvre-la.';
+  return 'Erreur : '+((e&&e.message)||e);
+}
+async function toSepolia(){
+  if(await rpc('eth_chainId')===SEPOLIA)return;
+  try{await rpc('wallet_switchEthereumChain',[{chainId:SEPOLIA}])}
+  catch(e){
+    if(e.code!==4902)throw e;
+    await rpc('wallet_addEthereumChain',[{chainId:SEPOLIA,chainName:'Sepolia',nativeCurrency:{name:'SepoliaETH',symbol:'SepoliaETH',decimals:18},rpcUrls:['https://ethereum-sepolia-rpc.publicnode.com'],blockExplorerUrls:['https://sepolia.etherscan.io']}]);
+  }
+  if(await rpc('eth_chainId')!==SEPOLIA)throw new Error('MetaMask n’est pas sur Sepolia.');
+}
+async function balance(){
+  const b=BigInt(await rpc('eth_getBalance',[me,'latest']));
+  $('bal').textContent=(Number(b/10n**12n)/1e6).toLocaleString('fr-FR',{maximumFractionDigits:5})+' ETH de test';
+  $('deploy').disabled=busy||b===0n;
+  return b;
+}
+async function connect(){
+  try{
+    say('Regarde MetaMask…');
+    me=(await rpc('eth_requestAccounts'))[0];
+    await toSepolia();
+    $('who').textContent='Connecté sur Sepolia avec :';
+    $('addr').textContent=me;show('addr');show('copy');show('connect',false);show('s2');show('s3');
+    const b=await balance();
+    say(b===0n?'Il te faut des faux ETH avant de continuer.':'Tout est prêt.');
+    const h=load('jetonActiSepolia.tx'); if(h)await follow(h);
+  }catch(e){say(why(e),true)}
+}
+async function follow(hash){
+  busy=true;$('deploy').disabled=true;
+  say('Transaction envoyée, attends 15 à 60 secondes…');
+  for(let i=0;i<100;i++){
+    const r=await rpc('eth_getTransactionReceipt',[hash]).catch(()=>null);
+    if(r){
+      busy=false;save('jetonActiSepolia.tx',null);
+      if(r.status!=='0x1'){say('Le réseau a refusé la création. Tu peux réessayer.',true);await balance();return}
+      save('jetonActiSepolia.adresse',r.contractAddress);finish(r.contractAddress);return;
+    }
+    await new Promise(s=>setTimeout(s,window.__poll||3000));
+  }
+  busy=false;say('C’est plus long que prévu. Recharge la page dans quelques minutes : elle reprendra le suivi.',true);
+}
+function finish(a){
+  $('caddr').textContent=a;$('scan').href='https://sepolia.etherscan.io/token/'+a;
+  show('done');['s1','s2','s3'].forEach(i=>show(i,false));say('');$('done').scrollIntoView({block:'center'});
+}
+async function deploy(){
+  if(busy)return;busy=true;$('deploy').disabled=true;
+  try{
+    await toSepolia();
+    me=(await rpc('eth_requestAccounts'))[0];
+    say('Confirme dans MetaMask…');
+    const h=await rpc('eth_sendTransaction',[{from:me,data:BYTECODE,value:'0x0',chainId:SEPOLIA}]);
+    save('jetonActiSepolia.tx',h);await follow(h);
+  }catch(e){busy=false;say(why(e),true);balance().catch(()=>{})}
+}
+async function copy(t){
+  try{await navigator.clipboard.writeText(t);say('Adresse copiée.')}
+  catch(e){say('Copie impossible : appuie longuement sur l’adresse pour la copier.',true)}
+}
+function start(){
+  eth=window.ethereum||null;
+  show('noWallet',!eth);show('s1',!!eth);
+  if(!eth){$('deep').href='https://metamask.app.link/dapp/'+location.host+location.pathname;return}
+  if(eth.on){
+    eth.on('chainChanged',c=>{if(!me||busy)return;if(c!==SEPOLIA){$('deploy').disabled=true;show('connect');say('MetaMask n’est plus sur Sepolia. Reconnecte-toi pour y revenir.',true)}});
+    eth.on('accountsChanged',l=>{if(me&&!busy&&(l[0]||'').toLowerCase()!==me.toLowerCase())location.reload()});
+  }
+  const a=load('jetonActiSepolia.adresse'); if(a){finish(a);return}
+  rpc('eth_accounts').then(l=>{if(l&&l.length)connect()}).catch(()=>{});
+}
+$('connect').onclick=connect;$('deploy').onclick=deploy;
+$('refresh').onclick=()=>balance().then(b=>say(b===0n?'Toujours 0 : attends une minute et réessaie.':'Tout est prêt, tu peux créer ACTI.')).catch(e=>say(why(e),true));
+$('copy').onclick=()=>copy(me);$('copyc').onclick=()=>copy($('caddr').textContent);
+$('watch').onclick=()=>rpc('wallet_watchAsset',{type:'ERC20',options:{address:$('caddr').textContent,symbol:'ACTI',decimals:18}}).catch(e=>say(why(e),true));
+if(window.ethereum)start();else{let d=false;const go=()=>{if(!d){d=true;start()}};window.addEventListener('ethereum#initialized',go,{once:true});setTimeout(go,1500)}
+</script>
+</body>
+</html>
